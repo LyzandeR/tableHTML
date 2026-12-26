@@ -16,7 +16,7 @@ conditional_test_function <- function(column_data,
 
   lapply(column_data, function(cd) {
 
-    switch(conditional,
+    res <- switch(conditional,
            "==" = cd == arguments$comparison_value,
            "!=" = cd != arguments$comparison_value,
            between = (arguments$comparison_value[1] <= cd) & (cd <= arguments$comparison_value[2]),
@@ -27,9 +27,19 @@ conditional_test_function <- function(column_data,
            "<" = cd < arguments$comparison_value,
            "<=" = cd <= arguments$comparison_value,
            contains = grepl(arguments$comparison_value, cd),
-           min = cd == min(cols_context(cd)),
-           max = cd == max(cols_context(cd))
+           min = {
+             ctx <- cols_context(cd)
+             if (all(is.na(ctx))) rep(FALSE, length(cd)) else cd == min(ctx, na.rm = TRUE)
+           },
+           max = {
+             ctx <- cols_context(cd)
+             if (all(is.na(ctx))) rep(FALSE, length(cd)) else cd == max(ctx, na.rm = TRUE)
+           }
            )
+    if (!is.null(res)) {
+      res[is.na(res)] <- FALSE
+    }
+    res
   })
 
 }

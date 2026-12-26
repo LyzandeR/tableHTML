@@ -551,3 +551,210 @@ test_that("logical works", {
     expected = c(3, 15, 39, 57, 108, 117, 120, 129, 132)
   )
 })
+
+test_that("NA values are handled without error or warning", {
+  df <- data.frame(
+    a = c(1, NA, 5, 10),
+    b = c(NA, 2, 8, NA),
+    c = c("x", NA, "y", "z"),
+    all_na = c(NA_real_, NA_real_, NA_real_, NA_real_),
+    stringsAsFactors = FALSE
+  )
+  tbl <- tableHTML(df, rownames = FALSE)
+
+  styled_cells <- function(html, pattern = 'style="background-color:yellow;"') {
+    starts <- gregexpr("<td", html)[[1]]
+    ends <- gregexpr("</td>", html)[[1]]
+    which(vapply(seq_along(starts), function(i) {
+      grepl(pattern, substr(html, starts[i], ends[i] + 4))
+    }, FUN.VALUE = logical(1)))
+  }
+
+  expect_warning(
+    expect_equal(
+      styled_cells(
+        tbl %>% add_css_conditional_column(
+          columns = "a", conditional = "between", between = c(2, 8),
+          css = list("background-color", "yellow")
+        )
+      ),
+      9
+    ),
+    NA
+  )
+
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "==", value = 5,
+        css = list("background-color", "yellow")
+      )
+    ),
+    9
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "!=", value = 5,
+        css = list("background-color", "yellow")
+      )
+    ),
+    c(1, 13)
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "<", value = 5,
+        css = list("background-color", "yellow")
+      )
+    ),
+    1
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "<=", value = 5,
+        css = list("background-color", "yellow")
+      )
+    ),
+    c(1, 9)
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = ">", value = 5,
+        css = list("background-color", "yellow")
+      )
+    ),
+    13
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = ">=", value = 5,
+        css = list("background-color", "yellow")
+      )
+    ),
+    c(9, 13)
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "min",
+        css = list("background-color", "yellow")
+      )
+    ),
+    1
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "max",
+        css = list("background-color", "yellow")
+      )
+    ),
+    13
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = c("a", "b"), conditional = "min", same_scale = TRUE,
+        css = list("background-color", "yellow")
+      )
+    ),
+    1
+  )
+  expect_warning(
+    expect_equal(
+      styled_cells(
+        tbl %>% add_css_conditional_column(
+          columns = "all_na", conditional = "min",
+          css = list("background-color", "yellow")
+        )
+      ),
+      integer(0)
+    ),
+    NA
+  )
+  expect_warning(
+    expect_equal(
+      styled_cells(
+        tbl %>% add_css_conditional_column(
+          columns = "all_na", conditional = "max",
+          css = list("background-color", "yellow")
+        )
+      ),
+      integer(0)
+    ),
+    NA
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "top_n", n = 1,
+        css = list("background-color", "yellow")
+      )
+    ),
+    13
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "bottom_n", n = 1,
+        css = list("background-color", "yellow")
+      )
+    ),
+    1
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "c", conditional = "contains", value = "y",
+        css = list("background-color", "yellow")
+      )
+    ),
+    11
+  )
+  expect_equal(
+    styled_cells(
+      tbl %>% add_css_conditional_column(
+        columns = "a", conditional = "logical",
+        logical_conditions = list(df$a > 2),
+        css = list("background-color", "yellow")
+      )
+    ),
+    c(9, 13)
+  )
+
+  # color_rank skips NA cells and preserves prior styles
+  rank_tbl <- tbl %>%
+    add_css_column(css = list("font-weight", "bold"), columns = "a") %>%
+    add_css_conditional_column(
+      columns = "a", conditional = "color_rank", color_rank_theme = "RAG"
+    )
+  expect_false(grepl("background-color:NA", rank_tbl))
+  expect_equal(styled_cells(rank_tbl, 'style="background-color:#'), c(1, 9, 13))
+  expect_equal(styled_cells(rank_tbl, 'style="font-weight:bold;"'), 5)
+
+  custom_css <- make_css_color_rank_theme(list(a = df$a), colors = c("green", "red"))
+  custom_tbl <- tbl %>%
+    add_css_conditional_column(
+      columns = "a", conditional = "color_rank",
+      color_rank_theme = "Custom", color_rank_css = custom_css
+    )
+  expect_false(grepl("background-color:NA", custom_tbl))
+  expect_equal(styled_cells(custom_tbl, 'style="background-color:#'), c(1, 9, 13))
+
+  expect_warning(
+    expect_equal(
+      styled_cells(
+        tbl %>% add_css_conditional_column(
+          columns = "all_na", conditional = "color_rank", color_rank_theme = "RAG"
+        ),
+        'style="'
+      ),
+      integer(0)
+    ),
+    NA
+  )
+})

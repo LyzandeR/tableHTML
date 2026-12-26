@@ -349,7 +349,18 @@ add_css_conditional_column <- function(tableHTML,
 
     if (is.null(style) & !is.null(color_rank_theme_colors)) {
 
-      condition <- rep(list(rep(TRUE, attributes$nrows)), length(indices))
+      column_data <- extract_column_data(tableHTML, indices)
+      condition <- lapply(column_data, function(cd) !is.na(cd))
+
+    } else if (conditional == "color_rank") {
+
+      condition <- lapply(all_names, function(name) {
+        if (is.null(color_rank_css[[name]])) {
+          NULL
+        } else {
+          Reduce("&", lapply(color_rank_css[[name]][[2]], function(v) !is.na(v)))
+        }
+      })
       names(condition) <- all_names
 
     } else {
@@ -371,7 +382,6 @@ add_css_conditional_column <- function(tableHTML,
 
   if (!is.null(color_rank_theme_colors)) {
 
-    column_data <- extract_column_data(tableHTML, indices)
     color_rank_css <- make_css_color_rank_theme(column_data,
                                                 color_rank_theme_colors,
                                                 decreasing = decreasing,

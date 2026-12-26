@@ -61,43 +61,49 @@ make_css_color_rank_theme <- function(column_data,
 
   css <- lapply(column_data, function(cd) {
 
-    css_colors <- character(length(cd))
+    css_colors <- rep(NA_character_, length(cd))
 
-    if (is.numeric(cols_context(cd))) {
-     colors <- if (decreasing) rev(colors) else colors
+    ctx <- cols_context(cd)
+    ctx_non_na <- ctx[!is.na(ctx)]
 
-     color_palette <- colorRampPalette(colors)
+    if (length(ctx_non_na) > 0) {
+      if (is.numeric(ctx)) {
+       colors <- if (decreasing) rev(colors) else colors
 
-     colsteps <- max(cols_context(cd)) - min(cols_context(cd)) + 1
+       color_palette <- colorRampPalette(colors)
 
-     value <- unique(cols_context(cd))[order(unique(cols_context(cd)),
-                                             decreasing = decreasing)]
+       colsteps <- max(ctx_non_na) - min(ctx_non_na) + 1
 
-     color <- color_palette(colsteps)[findInterval(value,
-                                                     seq(min(value),
-                                                         max(value),
-                                                         length.out = colsteps))]
-    } else {
-     value <- unique(cols_context(cd))[order(unique(cols_context(cd)),
-                                             decreasing = decreasing)]
+       uniq_vals <- unique(ctx_non_na)
+       value <- uniq_vals[order(uniq_vals, decreasing = decreasing)]
 
-     color_palette <- colorRampPalette(colors)
+       color <- color_palette(colsteps)[findInterval(value,
+                                                       seq(min(value),
+                                                           max(value),
+                                                           length.out = colsteps))]
+      } else {
+       uniq_vals <- unique(ctx_non_na)
+       value <- uniq_vals[order(uniq_vals, decreasing = decreasing)]
 
-     color <- color_palette(length(unique(cols_context(cd))))
+       color_palette <- colorRampPalette(colors)
+
+       color <- color_palette(length(uniq_vals))
+      }
+
+      col_df <- data.frame(value = value,
+                           color = color,
+                           stringsAsFactors = FALSE)
+
+      non_na_idx <- which(!is.na(cd))
+      if (length(non_na_idx) > 0) {
+        css_colors[non_na_idx] <-
+          vapply(non_na_idx, function(i) {
+
+            col_df$color[which(col_df$value %in% cd[i])]
+
+          }, FUN.VALUE = character(1))
+      }
     }
-
-
-
-    col_df <- data.frame(value = value,
-                         color = color,
-                         stringsAsFactors = FALSE)
-
-    css_colors[1:length(cd)] <-
-      vapply(1:length(cd), function(i) {
-
-        col_df$color[which(col_df$value %in%  cd[i])]
-
-      }, FUN.VALUE = character(1))
 
     list(c(css_property), list(c(css_colors)))
 

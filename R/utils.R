@@ -16,7 +16,7 @@ replace_style<- function(tableHTML, split, style, condition = NULL){
     vapply(2:length(splits[[1]]), function(i) {
       x <- splits[[1]][i]
       #check if style should be applied
-      if (condition[i - 1]) {
+      if (isTRUE(condition[i - 1])) {
         paste0(split,' ', style[i - 1], x)
       } else {
         #if not, check if style was applied from previous functions
