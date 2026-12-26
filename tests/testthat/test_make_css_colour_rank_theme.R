@@ -164,3 +164,24 @@ test_that("color to value mapping is correct", {
  }
 )
 
+test_that("NA values are preserved as NA_character_ without error", {
+  css_num <- make_css_color_rank_theme(
+    list(a = c(1, NA, 5, 10)),
+    c("#86c183", "#FCEC92", "#F8696B")
+  )
+  expect_true(is.na(css_num[["a"]][[2]][[1]][2]))
+  expect_false(anyNA(css_num[["a"]][[2]][[1]][c(1, 3, 4)]))
+
+  css_char <- make_css_color_rank_theme(
+    list(c = c("x", NA, "y", "z")),
+    c("#86c183", "#FCEC92", "#F8696B")
+  )
+  expect_equal(css_char[["c"]][[2]][[1]], c("#86C183", NA_character_, "#FCEC92", "#F8696B"))
+
+  css_all_na <- make_css_color_rank_theme(
+    list(d = c(NA_real_, NA_real_)),
+    c("#86c183", "#F8696B")
+  )
+  expect_equal(css_all_na[["d"]][[2]][[1]], c(NA_character_, NA_character_))
+})
+
